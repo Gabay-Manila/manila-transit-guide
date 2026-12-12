@@ -132,7 +132,7 @@ for(let j=1;j<B.ix.length;j++){const g=B.ix[j];if(!qw.has(g))continue;
 for(let k=i+1;k<A.ix.length;k++)for(let m=0;m<j;m++){const d=A.ix[k]==B.ix[m]?0:dist(A.ix[k],B.ix[m]);if(d>400)continue;
 const w=pw.get(s)+d+qw.get(g),t=A.d.mins[k]-A.d.mins[i]+(d?Math.ceil(d/80):2)+B.d.mins[j]-B.d.mins[m]+(pw.get(s)+qw.get(g))/80;
 if(!best||t<best.t)best={i,k,m,j,d,w,t}}}
-if(best)res.push({legs:[leg(A,best.i,best.k),leg(B,best.m,best.j)],t:Math.round(best.t),w:best.w,tw:best.d})})})}
+if(best)res.push({legs:[leg(A,best.i,best.k),leg(B,best.m,best.j)],t:Math.round(best.t),w:best.w,tw:best.d})})}))}
 res.sort((a,b)=>a.legs.length-b.legs.length||a.t-b.t||a.w-b.w);
 const seen=new Set();return res.filter(r=>{const k=r.legs.map(l=>l.rd.r.id+'.'+l.rd.d.dir+'.'+l.a+'.'+l.b).join();if(seen.has(k))return false;seen.add(k);return true}).slice(0,3)}
 const gm=i=>'<a class="g" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+ST[i][1]+','+ST[i][2]+'">Map ↗</a>';
