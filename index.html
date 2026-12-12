@@ -21,7 +21,7 @@ button:disabled{opacity:.5;cursor:wait}
 .sbox{display:flex;gap:10px;align-items:stretch}
 .ind{display:flex;flex-direction:column;align-items:center;padding:14px 0}
 .ind i{width:12px;height:12px;border-radius:50%;background:var(--cala)}
-.ind i+i{background:var(--mango)}
+.ind i:last-child{background:var(--mango)}
 .ind b{flex:1;border-left:2px dotted rgba(43,41,38,.35);margin:3px 0}
 .flds{flex:1;min-width:0}
 .ac{position:relative;display:flex;align-items:center;gap:4px;border-bottom:1px solid var(--line)}
@@ -44,9 +44,11 @@ button:disabled{opacity:.5;cursor:wait}
 a.g{font-size:12px;color:var(--cala);text-decoration:none;white-space:nowrap}
 .walk{border-left:3px dotted var(--cala);margin:2px 0 2px 7px;padding:4px 0 4px 14px;color:var(--cala);font-weight:700;font-size:14px}
 .mapc{position:relative;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--sh);overflow:hidden;margin-top:12px}
-svg{display:block;width:100%;touch-action:none}
+svg{display:block;width:100%;height:360px;touch-action:none}
+.mapc.big svg{height:68vh}
 .zb{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:6px}
-.zb button{background:rgba(250,248,245,.85);backdrop-filter:blur(4px);width:48px;height:38px;padding:0;border-radius:12px}
+.zb button,#fs{background:rgba(250,248,245,.85);backdrop-filter:blur(4px);width:48px;height:38px;padding:0;border-radius:12px}
+#fs{position:absolute;right:10px;top:10px}
 footer{font-size:12px;color:#6b665f;margin-top:20px}
 </style></head><body>
 <header><h1>Manila Transit <small>Offline</small></h1><button id="snd">Sound ON</button></header>
@@ -56,8 +58,8 @@ footer{font-size:12px;color:#6b665f;margin-top:20px}
  <div class="sbox">
   <div class="ind"><i></i><b></b><i></i></div>
   <div class="flds">
-   <div class="ac"><input id="from" placeholder="Origin (e.g. Cubao, Taft)" autocomplete="off"><button class="x" id="xf" aria-label="Clear origin">×</button><div class="l" id="lf" hidden></div></div>
-   <div class="ac"><input id="to" placeholder="Destination (e.g. España, Ayala)" autocomplete="off"><button class="x" id="xt" aria-label="Clear destination">×</button><div class="l" id="lt" hidden></div></div>
+   <div class="ac"><input id="from" placeholder="Origin (e.g. Cubao, UST, SM Manila)" autocomplete="off"><button class="x" id="xf" aria-label="Clear origin">×</button><div class="l" id="lf" hidden></div></div>
+   <div class="ac"><input id="to" placeholder="Destination (e.g. DLSU, MOA, Ayala)" autocomplete="off"><button class="x" id="xt" aria-label="Clear destination">×</button><div class="l" id="lt" hidden></div></div>
   </div>
   <button id="swap" aria-label="Swap origin and destination">↕</button>
  </div>
@@ -65,91 +67,130 @@ footer{font-size:12px;color:#6b665f;margin-top:20px}
 </div>
 <button class="p" id="go" disabled>Loading routes...</button>
 <div id="out"></div>
-<div class="mapc"><svg id="map" viewBox="0 0 1000 1150"></svg>
+<div class="mapc" id="mapc"><svg id="map" viewBox="0 0 1000 1150"></svg><button id="fs" aria-label="Expand map">⛶</button>
  <div class="zb"><button id="zi">+</button><button id="zo">-</button><button id="zr" style="font-size:13px">Reset</button></div></div>
 <footer>Data provided by Sakay.ph / DOTC under the DOTC Developer License Agreement. Fares and travel times are estimates.</footer>
 <script>
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let D=null,ST=[],RD=[],S=14.45,W=120.95,N=14.70,E=121.10;
-const PRE=['Cubao','España','Quiapo','Recto','Pedro Gil','Quirino','Intramuros','Rizal Park','Paco Market','Banawe'];
-let sound=true,from=null,to=null,me=null,sel=null,lastAlarm=null,vb=[0,0,1000,1150],R=[];
+const LM=[['SM Mall of Asia (MOA)',14.5351,120.9822],['SM City Manila',14.5898,120.9830],['Robinsons Place Manila',14.5761,120.9836],['Greenbelt / Glorietta',14.5525,121.0218],['One Ayala',14.5492,121.0282],['Market! Market! / BGC',14.5494,121.0558],['SM Megamall',14.5844,121.0567],['Trinoma / SM North EDSA',14.6531,121.0333],['Gateway Mall Cubao',14.6221,121.0532],['Divisoria / 168 Mall',14.6025,120.9718],['Greenhills',14.6019,121.0494],
+['UST',14.6097,120.9894],['DLSU / De La Salle',14.5648,120.9932],['UP Manila',14.5778,120.9863],['FEU',14.6039,120.9866],['UE',14.6019,120.9889],['Adamson University',14.5867,120.9861],['PLM',14.5866,120.9762],['Mapúa Intramuros',14.5905,120.9781],['Ateneo / Miriam',14.6396,121.0778],
+['PGH',14.5786,120.9856],['Makati Medical Center',14.5588,121.0144],["St. Luke's BGC",14.5553,121.0485],['Rizal Park (Luneta)',14.5826,120.9787],['Intramuros / Fort Santiago',14.5942,120.9704],['Manila City Hall',14.5896,120.9817],['Quiapo Church',14.5988,120.9836],['Binondo Church',14.6001,120.9746],['NAIA Terminal 3',14.5197,121.0195],['PITX',14.5101,120.9904]];
+const PRE=[['SM Manila','SM City Manila'],['Robinsons Manila','Robinsons Place Manila'],['UST','UST'],['DLSU','DLSU'],['Cubao','Cubao'],['Quiapo','Quiapo'],['Intramuros','Intramuros'],['MOA','MOA'],['One Ayala','One Ayala'],['Divisoria','Divisoria']];
+let sound=true,from=null,to=null,me=null,sel=null,lastAlarm=null,vb=[0,0,1000,1150],R=[],gpsZoomed=false;
 function tone(){if(!sound)return;try{const A=new AudioContext(),o=A.createOscillator(),g=A.createGain();o.frequency.value=437;g.gain.setValueAtTime(.3,A.currentTime);g.gain.linearRampToValueAtTime(0,A.currentTime+.15);o.connect(g).connect(A.destination);o.start();o.stop(A.currentTime+.15)}catch(e){}}
 function tone3(){tone();setTimeout(tone,300);setTimeout(tone,600)}
 $('snd').onclick=()=>{sound=!sound;$('snd').textContent=sound?'Sound ON':'Sound OFF';tone()};
 const hv=(a,b,c,d)=>{const r=Math.PI/180,x=(c-a)*r,y=(d-b)*r,h=Math.sin(x/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin(y/2)**2;return 12742000*Math.asin(Math.sqrt(h))};
 const dist=(i,j)=>hv(ST[i][1],ST[i][2],ST[j][1],ST[j][2]);
-const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[\s\/\-.,()]/g,'');
-function find(q){q=norm(q);if(!q)return[];return ST.map((s,i)=>i).filter(i=>norm(ST[i][0]).includes(q)||(ST[i][3]||[]).some(t=>norm(t).includes(q))).slice(0,8)}
-/* Inputs */
-function ac(inp,box,set){inp.oninput=()=>{set(null);const f=find(inp.value);box.hidden=!f.length;box.innerHTML=f.map(i=>'<p data-i="'+i+'">'+esc(ST[i][0])+'</p>').join('')};
-box.onclick=e=>{const i=e.target.dataset.i;if(i==null)return;set(+i);inp.value=ST[i][0];box.hidden=true}}
+const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[\s\/\-.,()!']/g,'');
+/* places */
+function near(la,lo,r){const o=[];ST.forEach((s,i)=>{if(Math.abs(s[1]-la)<.01&&Math.abs(s[2]-lo)<.01&&hv(la,lo,s[1],s[2])<=r)o.push(i)});return o}
+const mkStop=i=>({name:ST[i][0],lat:ST[i][1],lon:ST[i][2],set:near(ST[i][1],ST[i][2],350)});
+const mkLM=l=>({name:l[0],lat:l[1],lon:l[2],set:near(l[1],l[2],400)});
+function find(q){const n=norm(q);if(!n)return[];const o=[];
+LM.forEach((l,i)=>{if(norm(l[0]).includes(n))o.push({k:'L',i,s:norm(l[0]).startsWith(n)?0:1})});
+ST.forEach((s,i)=>{if(norm(s[0]).includes(n)||(s[3]||[]).some(t=>norm(t).includes(n)))o.push({k:'S',i,s:norm(s[0]).startsWith(n)?0:1})});
+return o.sort((a,b)=>a.s-b.s).slice(0,8)}
+const label=c=>c.k=='L'?'🏢 '+LM[c.i][0]:ST[c.i][0];
+const place=c=>c.k=='L'?mkLM(LM[c.i]):mkStop(c.i);
+/* inputs */
+function ac(inp,box,set){let cs=[];inp.oninput=()=>{set(null);cs=find(inp.value);box.hidden=!cs.length;box.innerHTML=cs.map((c,j)=>'<p data-j="'+j+'">'+esc(label(c))+'</p>').join('')};
+box.onclick=e=>{const j=e.target.dataset.j;if(j==null)return;const p=place(cs[j]);set(p);inp.value=p.name;box.hidden=true}}
 ac($('from'),$('lf'),v=>from=v);ac($('to'),$('lt'),v=>to=v);
 let tgt='to';[$('from'),$('to')].forEach(e=>e.onfocus=()=>tgt=e.id);
 document.addEventListener('click',e=>{if(!e.target.closest('.ac'))$('lf').hidden=$('lt').hidden=true});
 $('xf').onclick=()=>{from=null;$('from').value='';$('from').focus()};
 $('xt').onclick=()=>{to=null;$('to').value='';$('to').focus()};
-$('swap').onclick=()=>{[from,to]=[to,from];const a=$('from').value;$('from').value=$('to').value;$('to').value=a;if(from!=null&&to!=null)search_go()};
-$('chips').innerHTML=PRE.map((p,i)=>'<button data-i="'+i+'">'+p+'</button>').join('');
-$('chips').onclick=e=>{const i=e.target.dataset.i;if(i==null||!ST.length)return;const k=find(PRE[i])[0];if(k==null){alert('Stop not found in route data.');return}
-if(tgt=='from'){from=k;$('from').value=ST[k][0]}else{to=k;$('to').value=ST[k][0]}}
+$('swap').onclick=()=>{[from,to]=[to,from];const a=$('from').value;$('from').value=$('to').value;$('to').value=a;if(from&&to)search_go()};
+$('chips').innerHTML=PRE.map((p,i)=>'<button data-i="'+i+'">'+p[0]+'</button>').join('');
+$('chips').onclick=e=>{const i=e.target.dataset.i;if(i==null||!ST.length)return;const c=find(PRE[i][1])[0];if(!c){alert('Place not found in route data.');return}
+const p=place(c);if(tgt=='from'){from=p;$('from').value=p.name}else{to=p;$('to').value=p.name}}
 /* GPS */
 function nearest(){if(!me||!ST.length)return null;let b=null,m=1e9;ST.forEach((s,i)=>{const d=hv(me[0],me[1],s[1],s[2]);if(d<m){m=d;b=i}});return[b,m]}
 function updNear(){const n=nearest();$('near').innerHTML=n?'<span>📍 Nearest: '+esc(ST[n[0]][0])+' (~'+Math.round(n[1])+'m)</span><button id="ns">Set Origin</button>':'<span>📍 Locating nearest stop...</span>';
-if(n)$('ns').onclick=()=>{from=n[0];$('from').value=ST[n[0]][0]}}
+if(n)$('ns').onclick=()=>{from=mkStop(n[0]);$('from').value=from.name}}
 function checkAlarm(){if(!sel||!me)return;
 for(const l of sel.legs){const g=l.rd.ix[l.b],k=l.rd.r.id+'.'+l.rd.d.dir+'.'+g;
 if(hv(me[0],me[1],ST[g][1],ST[g][2])<=300){if(lastAlarm!==k){lastAlarm=k;$('alarm').hidden=false;$('alarm').textContent='🔔 Approaching: '+ST[g][0];tone3()}return}}
 $('alarm').hidden=true}
-if(navigator.geolocation)navigator.geolocation.watchPosition(p=>{me=[p.coords.latitude,p.coords.longitude];updNear();checkAlarm();if(D)draw()},()=>$('near').innerHTML='<span>📍 GPS unavailable</span>',{enableHighAccuracy:true,maximumAge:10000});
-/* Search */
-function fare(rd,a,b){const rail=rd.r.type==1||rd.r.type==2;let m=0;for(let i=a;i<b;i++)m+=dist(rd.ix[i],rd.ix[i+1]);
-if(rail)return[Math.min(35,15+Math.round(m/1000)*3)];const f=13+Math.ceil(Math.max(0,m/1000-4))*1.8;return[f,f*.8]}
+if(navigator.geolocation)navigator.geolocation.watchPosition(p=>{me=[p.coords.latitude,p.coords.longitude];updNear();checkAlarm();
+if(D&&!gpsZoomed){gpsZoomed=true;if(!sel)fitP([[X(me[1])-250,Y(me[0])-250],[X(me[1])+250,Y(me[0])+250]],1)}if(D)draw()},
+()=>$('near').innerHTML='<span>'+(/FBAN|FBAV|FB_IAB|Messenger|Instagram|Line\//i.test(navigator.userAgent)?'📍 GPS blocked — Tap ⋮ and "Open in Chrome"':'📍 GPS unavailable')+'</span>',{enableHighAccuracy:true,maximumAge:10000});
+/* fares */
+function fare(rd,a,b){let m=0;for(let i=a;i<b;i++)m+=dist(rd.ix[i],rd.ix[i+1]);const km=m/1000,r=rd.r;
+if(r.type==1||r.type==2){const l1=/LRT-?1/i.test(r.id+' '+r.signboard);const f=l1?Math.min(52,16+1.5*km):Math.min(16.5,7+1.5*km);return{f,mf:f,d:f*.5,rail:1}}
+const x=Math.ceil(Math.max(0,km-4));const f=14+x*2;return{f,mf:17+x*2.4,d:f*.8,rail:0}}
 function leg(rd,a,b){return{rd,a,b,n:b-a,t:rd.d.mins[b]-rd.d.mins[a],f:fare(rd,a,b)}}
-function search(s,g){const res=[];
-RD.forEach(x=>{const a=x.ix.indexOf(s),b=x.ix.lastIndexOf(g);if(a>=0&&b>a)res.push({legs:[leg(x,a,b)],t:x.d.mins[b]-x.d.mins[a],w:0})});
-if(res.length<3)RD.forEach(A=>{const i=A.ix.indexOf(s);if(i<0)return;
-RD.forEach(B=>{if(A===B)return;const gb=B.ix.lastIndexOf(g);if(gb<1)return;let best=null;
-for(let k=i+1;k<A.ix.length;k++)for(let j=0;j<gb;j++){const d=A.ix[k]==B.ix[j]?0:dist(A.ix[k],B.ix[j]);
-if(d<=250){const t=A.d.mins[k]-A.d.mins[i]+(d?Math.ceil(d/80):2)+B.d.mins[gb]-B.d.mins[j];if(!best||t<best.t)best={k,j,d,t}}}
-if(best)res.push({legs:[leg(A,i,best.k),leg(B,best.j,gb)],t:best.t,w:Math.round(best.d/10)*10})})});
+/* search */
+function search(P,Q){const pw=new Map(P.set.map(i=>[i,hv(P.lat,P.lon,ST[i][1],ST[i][2])])),qw=new Map(Q.set.map(i=>[i,hv(Q.lat,Q.lon,ST[i][1],ST[i][2])])),res=[];
+RD.forEach(x=>{let best=null;x.ix.forEach((s,i)=>{if(!pw.has(s))return;for(let j=i+1;j<x.ix.length;j++){const g=x.ix[j];if(!qw.has(g))continue;const w=pw.get(s)+qw.get(g),t=x.d.mins[j]-x.d.mins[i]+w/80;if(!best||t<best.t)best={i,j,w,t}}});
+if(best)res.push({legs:[leg(x,best.i,best.j)],t:Math.round(best.t),w:best.w,tw:0})});
+if(res.length<3){const As=RD.filter(x=>x.ix.some(s=>pw.has(s))),Bs=RD.filter(x=>x.ix.some(s=>qw.has(s)));
+As.forEach(A=>A.ix.forEach((s,i)=>{if(!pw.has(s))return;Bs.forEach(B=>{if(A===B)return;let best=null;
+for(let j=1;j<B.ix.length;j++){const g=B.ix[j];if(!qw.has(g))continue;
+for(let k=i+1;k<A.ix.length;k++)for(let m=0;m<j;m++){const d=A.ix[k]==B.ix[m]?0:dist(A.ix[k],B.ix[m]);if(d>400)continue;
+const w=pw.get(s)+d+qw.get(g),t=A.d.mins[k]-A.d.mins[i]+(d?Math.ceil(d/80):2)+B.d.mins[j]-B.d.mins[m]+(pw.get(s)+qw.get(g))/80;
+if(!best||t<best.t)best={i,k,m,j,d,w,t}}}
+if(best)res.push({legs:[leg(A,best.i,best.k),leg(B,best.m,best.j)],t:Math.round(best.t),w:best.w,tw:best.d})})})}
 res.sort((a,b)=>a.legs.length-b.legs.length||a.t-b.t||a.w-b.w);
-const seen=new Set();return res.filter(r=>{const k=r.legs.map(l=>l.rd.r.id+'.'+l.rd.d.dir+l.a).join();if(seen.has(k))return false;seen.add(k);return true}).slice(0,3)}
+const seen=new Set();return res.filter(r=>{const k=r.legs.map(l=>l.rd.r.id+'.'+l.rd.d.dir+'.'+l.a+'.'+l.b).join();if(seen.has(k))return false;seen.add(k);return true}).slice(0,3)}
 const gm=i=>'<a class="g" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+ST[i][1]+','+ST[i][2]+'">Map ↗</a>';
 function search_go(){tone();sel=null;lastAlarm=null;$('alarm').hidden=true;
-if(from==null||to==null){$('out').innerHTML='<div class="card" style="color:var(--hib);font-weight:700">Please select both origin and destination from the list.</div>';return}
+if(!from||!to){$('out').innerHTML='<div class="card" style="color:var(--hib);font-weight:700">Please select both origin and destination from the list.</div>';return}
 R=search(from,to);if(!R.length){$('out').innerHTML='<div class="card">No direct or 1-transfer route found.</div>';draw();return}
-$('out').innerHTML=R.map((r,n)=>{const f=r.legs.reduce((s,l)=>s+l.f[0],0),d=r.legs.reduce((s,l)=>s+(l.f[1]??l.f[0]*.8),0);
-return'<div class="card"><div class="badges"><span class="bd">'+(r.legs.length==1?'Direct':'1 Transfer')+'</span><span class="bd t">~'+r.t+' mins</span><span class="bd f">Regular ₱'+f.toFixed(0)+'</span><span class="bd f" style="opacity:.75">Student / Senior / PWD ₱'+d.toFixed(0)+'</span></div>'+
+$('out').innerHTML=R.map((r,n)=>{const sum=k=>r.legs.reduce((s,l)=>s+l.f[k],0),rail=r.legs.every(l=>l.f.rail);
+return'<div class="card"><div class="badges"><span class="bd">'+(r.legs.length==1?'Direct':'1 Transfer')+'</span><span class="bd t">~'+r.t+' mins</span>'+
+(rail?'<span class="bd f">Beep ₱'+sum('f').toFixed(0)+'</span>':'<span class="bd f">Trad ₱'+sum('f').toFixed(0)+' / Modern ₱'+sum('mf').toFixed(0)+'</span>')+
+'<span class="bd f" style="opacity:.8">Student·Senior·PWD ₱'+sum('d').toFixed(0)+'</span></div>'+
 r.legs.map((l,i)=>{const a=l.rd.ix[l.a],b=l.rd.ix[l.b];
 return'<div class="leg" style="border-color:'+esc(l.rd.r.color)+'"><div class="sb">'+esc(l.rd.r.signboard)+'</div>'+
 '<div class="row"><span>🟢 '+esc(ST[a][0])+'</span>'+gm(a)+'</div><div class="sub">'+l.n+' stops · ~'+l.t+' mins</div>'+
 '<div class="row"><span>📍 '+esc(ST[b][0])+'</span>'+gm(b)+'</div></div>'+
-(i<r.legs.length-1?'<div class="walk">🚶 Walk ~'+r.w+'m to transfer</div>':'')}).join('')+
-'<button data-n="'+n+'" style="margin-top:8px;font-size:14px">Show on map</button></div>'}).join('');
-$('out').onclick=e=>{if(e.target.dataset.n!=null){sel=R[e.target.dataset.n];lastAlarm=null;draw()}};sel=R[0];draw()}
+(i<r.legs.length-1?'<div class="walk">🚶 Walk ~'+Math.round(r.tw/10)*10+'m to transfer</div>':'')}).join('')+
+'<div class="sub">Total walking ~'+Math.round(r.w/10)*10+'m</div><button data-n="'+n+'" style="margin-top:4px;font-size:14px">Show on map</button></div>'}).join('');
+$('out').onclick=e=>{if(e.target.dataset.n!=null){sel=R[e.target.dataset.n];lastAlarm=null;fitSel();draw()}};sel=R[0];fitSel();draw()}
 $('go').onclick=search_go;
-/* Map */
+/* map */
 const X=lo=>(lo-W)/(E-W)*1000,Y=la=>(N-la)/(N-S)*1150;
-const pl=(sh,c,w)=>'<polyline fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round" points="'+sh.map(p=>X(p[1]).toFixed(0)+','+Y(p[0]).toFixed(0)).join(' ')+'"/>';
+const P=a=>a.map(p=>X(p[1]).toFixed(0)+','+Y(p[0]).toFixed(0)).join(' ');
+const pl=(sh,c,w,o)=>'<polyline fill="none" stroke="'+c+'" stroke-width="'+w+'"'+(o?' opacity="'+o+'"':'')+' stroke-linecap="round" stroke-linejoin="round" points="'+P(sh)+'"/>';
+const BAY=[[14.535,120.980],[14.552,120.980],[14.565,120.975],[14.578,120.974],[14.590,120.968],[14.600,120.962],[14.645,120.960]];
+const RIVER=[[14.5950,120.9680],[14.5967,120.9755],[14.5965,120.9810],[14.5980,120.9860],[14.5950,120.9900],[14.5905,120.9970],[14.5900,121.0040],[14.5890,121.0110],[14.5830,121.0200],[14.5700,121.0290]];
+const ROADS=[[[14.535,120.982],[14.560,120.9775],[14.5826,120.976],[14.590,120.9735]],[[14.535,120.9965],[14.564,120.993],[14.5826,120.987],[14.592,120.9835]],[[14.599,120.983],[14.610,120.982],[14.630,120.983],[14.644,120.984]],[[14.604,120.983],[14.6105,120.989],[14.610,120.999],[14.618,121.005]],[[14.618,121.005],[14.635,121.018],[14.653,121.034]],[[14.538,120.999],[14.540,121.018],[14.558,121.028],[14.578,121.034],[14.600,121.040],[14.620,121.053],[14.6531,121.0333],[14.6575,121.006],[14.6544,120.984]],[[14.581,121.028],[14.584,121.057]]];
+const LAB=[['Intramuros',14.589,120.975],['Paco',14.578,120.998],['Quiapo',14.599,120.984],['España',14.610,120.990],['Cubao',14.619,121.053],['Manila Bay',14.570,120.968]];
 function pin(i,c){const x=X(ST[i][2]).toFixed(0),y=Y(ST[i][1]).toFixed(0);
 return'<circle cx="'+x+'" cy="'+y+'" r="14" fill="'+c+'" stroke="#fff" stroke-width="4"/><text x="'+(+x+18)+'" y="'+(+y+6)+'" font-size="22" font-weight="700" fill="#2B2926" stroke="#fff" stroke-width="5" paint-order="stroke">'+esc(ST[i][0])+'</text>'}
-function draw(){if(!D)return;let h='<rect x="-2000" y="-2000" width="5000" height="5000" fill="#F6F3EC"/><path d="M0 560 Q300 520 520 600 T1000 640" fill="none" stroke="#B9D6E3" stroke-width="16"/>';
-[['Intramuros',14.589,120.975],['Paco',14.578,120.998],['Quiapo',14.599,120.984],['España',14.610,120.990],['Cubao',14.619,121.053]].forEach(a=>h+='<text x="'+X(a[2])+'" y="'+Y(a[1])+'" font-size="22" fill="#9a958c">'+a[0]+'</text>');
-RD.forEach(x=>h+=pl(x.d.shape,'#d6d1c7',2));
+function draw(){if(!D)return;let h='<rect x="-3000" y="-3000" width="7000" height="7000" fill="#F6F3EC"/>';
+h+='<polygon fill="#DCEBF2" points="'+P(BAY.concat([[14.645,120.900],[14.535,120.900]]))+'"/>';
+h+=pl(RIVER,'#B9D6E3',18);ROADS.forEach(r=>h+=pl(r,'#FFFFFF',6));
+LAB.forEach(a=>h+='<text x="'+X(a[2])+'" y="'+Y(a[1])+'" font-size="20" fill="#9a958c">'+a[0]+'</text>');
+RD.forEach(x=>{if(x.r.type==3)h+=pl(x.d.shape,'#C5BFB3',1.5)});
+const lab=new Set();RD.forEach(x=>{if(x.r.type==1||x.r.type==2){h+=pl(x.d.shape,x.r.color,4.5,.65);x.ix.forEach(s=>lab.add(s))}});
+lab.forEach(s=>{const x=X(ST[s][2]).toFixed(0),y=Y(ST[s][1]).toFixed(0);h+='<circle cx="'+x+'" cy="'+y+'" r="5" fill="#fff" stroke="#2B2926" stroke-width="1.5"/><text x="'+(+x+8)+'" y="'+(+y+4)+'" font-size="11" fill="#2B2926" stroke="#fff" stroke-width="3" paint-order="stroke">'+esc(ST[s][0])+'</text>'});
 if(sel){sel.legs.forEach(l=>h+=pl(l.rd.d.shape,l.rd.r.color,8));
 sel.legs.forEach((l,i)=>{if(i>0){const t=l.rd.ix[l.a],x=X(ST[t][2]).toFixed(0),y=Y(ST[t][1]).toFixed(0);h+='<circle cx="'+x+'" cy="'+y+'" r="16" fill="#fff" stroke="#2B2926" stroke-width="3"/><circle cx="'+x+'" cy="'+y+'" r="7" fill="#fff" stroke="#2B2926" stroke-width="3"/>'}});
 h+=pin(sel.legs[0].rd.ix[sel.legs[0].a],'#2E8B76');const L=sel.legs[sel.legs.length-1];h+=pin(L.rd.ix[L.b],'#E0B23A')}
 if(me){const x=X(me[1]).toFixed(0),y=Y(me[0]).toFixed(0);h+='<circle cx="'+x+'" cy="'+y+'" r="12" fill="#2E8B76" opacity=".35"><animate attributeName="r" values="12;34;12" dur="2s" repeatCount="indefinite"/><animate attributeName="opacity" values=".4;0;.4" dur="2s" repeatCount="indefinite"/></circle><circle cx="'+x+'" cy="'+y+'" r="10" fill="#2E8B76" stroke="#fff" stroke-width="4"/>'}
 $('map').innerHTML=h;$('map').setAttribute('viewBox',vb.join(' '))}
+function fitP(pts,k){const m=$('map'),a=(m.clientWidth||360)/(m.clientHeight||360);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;pts.forEach(p=>{x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])});
+const w=Math.max((x1-x0)*1.25*k,(y1-y0)*1.25*k*a,120),h=w/a,cx=(x0+x1)/2,cy=(y0+y1)/2;vb=[cx-w/2,cy-h/2,w,h];if(D)draw()}
+function fitSel(){if(!sel)return;const pts=[];sel.legs.forEach(l=>{l.rd.d.shape.forEach(p=>pts.push([X(p[1]),Y(p[0])]));[l.a,l.b].forEach(i=>{const s=ST[l.rd.ix[i]];pts.push([X(s[2]),Y(s[1])])})});
+if(!pts.length)return;
+// limit to the ridden section so long lines do not zoom out too far
+const q=[];sel.legs.forEach(l=>{for(let i=l.a;i<=l.b;i++){const s=ST[l.rd.ix[i]];q.push([X(s[2]),Y(s[1])])}});fitP(q.length?q:pts,1)}
 const zm=f=>{const cx=vb[0]+vb[2]/2,cy=vb[1]+vb[3]/2;vb[2]*=f;vb[3]*=f;vb[0]=cx-vb[2]/2;vb[1]=cy-vb[3]/2;draw()};
-$('zi').onclick=()=>zm(.7);$('zo').onclick=()=>zm(1.4);$('zr').onclick=()=>{vb=[0,0,1000,1150];draw()};
+$('zi').onclick=()=>zm(.7);$('zo').onclick=()=>zm(1.4);$('zr').onclick=()=>fitP([[0,0],[1000,1150]],1);
+$('fs').onclick=()=>{const b=$('mapc').classList.toggle('big');$('fs').textContent=b?'✕':'⛶';setTimeout(()=>{sel?fitSel():fitP([[0,0],[1000,1150]],1)},50)};
 let dr=null;$('map').onpointerdown=e=>dr=[e.clientX,e.clientY];$('map').onpointerup=$('map').onpointerleave=()=>dr=null;
 $('map').onpointermove=e=>{if(!dr)return;const k=vb[2]/$('map').clientWidth;vb[0]-=(e.clientX-dr[0])*k;vb[1]-=(e.clientY-dr[1])*k;dr=[e.clientX,e.clientY];$('map').setAttribute('viewBox',vb.join(' '))};
-/* Data */
+/* data */
 fetch('./manila_transit_lite.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
 D=j;ST=j.stops||[];const b=(j.meta&&j.meta.bounds)||[14.45,120.95,14.70,121.10];[S,W,N,E]=b;
 RD=[];(j.routes||[]).forEach(r=>(r.dirs||[]).forEach(d=>RD.push({r,d,ix:d.stops})));
-$('go').disabled=false;$('go').textContent='Find Route';draw();updNear()
+$('go').disabled=false;$('go').textContent='Find Route';
+if(me&&!gpsZoomed){gpsZoomed=true;fitP([[X(me[1])-250,Y(me[0])-250],[X(me[1])+250,Y(me[0])+250]],1)}else if(!gpsZoomed)fitP([[0,0],[1000,1150]],1);
+draw();updNear()
 }).catch(()=>{$('go').textContent='Unable to load route data';$('go').disabled=true});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>
