@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#EFEAE0"><title>Manila Transit Guide</title>
+<style>
+:root{--bg:#EFEAE0;--card:#FAF8F5;--ink:#2B2926;--mango:#E08A34;--cala:#2E8B76;--hib:#D9637A;--ban:#E0B23A;--line:rgba(43,41,38,.14);--sh:0 4px 16px rgba(43,41,38,.06)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0 auto;max-width:540px;padding:12px 12px 32px;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1{font-size:20px;margin:0;font-weight:800;display:flex;align-items:center;gap:8px}
+h1 small{font-size:11px;font-weight:700;background:var(--cala);color:#fff;border-radius:999px;padding:1px 8px}
+header{display:flex;justify-content:space-between;align-items:center;padding:4px 2px 8px}
+button,input{font:inherit;color:inherit}
+button{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px;cursor:pointer;transition:transform .1s}
+button:active{transform:scale(.98)}
+button.p{background:var(--mango);border-color:var(--mango);font-weight:700;width:100%;padding:12px;border-radius:14px;margin:10px 0;box-shadow:var(--sh)}
+button:disabled{opacity:.5;cursor:wait}
+#snd{font-size:14px;padding:4px 12px}
+#near{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:38px;padding:4px 12px;background:var(--card);border:1px solid var(--line);border-radius:12px;font-size:14px;color:var(--cala)}
+#near button{font-size:13px;padding:3px 10px;background:var(--cala);border-color:var(--cala);color:#fff;white-space:nowrap}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--sh);padding:14px;margin:12px 0}
+#alarm{background:var(--hib);color:#fff;border-radius:12px;padding:10px 14px;margin:10px 0;font-weight:700}
+.sbox{display:flex;gap:10px;align-items:stretch}
+.ind{display:flex;flex-direction:column;align-items:center;padding:14px 0}
+.ind i{width:12px;height:12px;border-radius:50%;background:var(--cala)}
+.ind i+i{background:var(--mango)}
+.ind b{flex:1;border-left:2px dotted rgba(43,41,38,.35);margin:3px 0}
+.flds{flex:1;min-width:0}
+.ac{position:relative;display:flex;align-items:center;gap:4px;border-bottom:1px solid var(--line)}
+.ac:last-child{border:0}
+.ac input{flex:1;min-width:0;border:0;background:transparent;padding:11px 4px;outline:0}
+.ac .x{border:0;background:none;padding:4px 8px;color:#999;font-size:18px}
+.l{position:absolute;top:100%;left:0;right:0;z-index:9;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh);overflow:hidden}
+.l p{margin:0;padding:10px 12px;border-bottom:1px solid var(--line);cursor:pointer}
+#swap{align-self:center;width:42px;height:42px;padding:0;border-radius:50%;font-size:20px}
+#chips{display:flex;gap:6px;overflow-x:auto;white-space:nowrap;padding:10px 2px 2px;scrollbar-width:none}
+#chips::-webkit-scrollbar{display:none}
+#chips button{flex:none;font-size:14px;padding:5px 12px}
+.badges{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
+.bd{border-radius:999px;padding:2px 10px;font-size:14px;font-weight:700;background:rgba(43,41,38,.08)}
+.bd.t{background:var(--ink);color:#fff}.bd.f{background:var(--ban)}
+.leg{border-left:6px solid;border-radius:3px;padding:2px 0 2px 12px;margin:4px 0 4px 4px}
+.sb{font-size:20px;font-weight:800;line-height:1.3;letter-spacing:.2px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:15px}
+.sub{font-size:13px;color:#6b665f;margin:2px 0 4px}
+a.g{font-size:12px;color:var(--cala);text-decoration:none;white-space:nowrap}
+.walk{border-left:3px dotted var(--cala);margin:2px 0 2px 7px;padding:4px 0 4px 14px;color:var(--cala);font-weight:700;font-size:14px}
+.mapc{position:relative;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--sh);overflow:hidden;margin-top:12px}
+svg{display:block;width:100%;touch-action:none}
+.zb{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:6px}
+.zb button{background:rgba(250,248,245,.85);backdrop-filter:blur(4px);width:48px;height:38px;padding:0;border-radius:12px}
+footer{font-size:12px;color:#6b665f;margin-top:20px}
+</style></head><body>
+<header><h1>Manila Transit <small>Offline</small></h1><button id="snd">Sound ON</button></header>
+<div id="near"><span>📍 Locating nearest stop...</span></div>
+<div id="alarm" hidden></div>
+<div class="card">
+ <div class="sbox">
+  <div class="ind"><i></i><b></b><i></i></div>
+  <div class="flds">
+   <div class="ac"><input id="from" placeholder="Origin (e.g. Cubao, Taft)" autocomplete="off"><button class="x" id="xf" aria-label="Clear origin">×</button><div class="l" id="lf" hidden></div></div>
+   <div class="ac"><input id="to" placeholder="Destination (e.g. España, Ayala)" autocomplete="off"><button class="x" id="xt" aria-label="Clear destination">×</button><div class="l" id="lt" hidden></div></div>
+  </div>
+  <button id="swap" aria-label="Swap origin and destination">↕</button>
+ </div>
+ <div id="chips"></div>
+</div>
+<button class="p" id="go" disabled>Loading routes...</button>
+<div id="out"></div>
+<div class="mapc"><svg id="map" viewBox="0 0 1000 1150"></svg>
+ <div class="zb"><button id="zi">+</button><button id="zo">-</button><button id="zr" style="font-size:13px">Reset</button></div></div>
+<footer>Data provided by Sakay.ph / DOTC under the DOTC Developer License Agreement. Fares and travel times are estimates.</footer>
+<script>
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let D=null,ST=[],RD=[],S=14.45,W=120.95,N=14.70,E=121.10;
+const PRE=['Cubao','España','Quiapo','Recto','Pedro Gil','Quirino','Intramuros','Rizal Park','Paco Market','Banawe'];
+let sound=true,from=null,to=null,me=null,sel=null,lastAlarm=null,vb=[0,0,1000,1150],R=[];
+function tone(){if(!sound)return;try{const A=new AudioContext(),o=A.createOscillator(),g=A.createGain();o.frequency.value=437;g.gain.setValueAtTime(.3,A.currentTime);g.gain.linearRampToValueAtTime(0,A.currentTime+.15);o.connect(g).connect(A.destination);o.start();o.stop(A.currentTime+.15)}catch(e){}}
+function tone3(){tone();setTimeout(tone,300);setTimeout(tone,600)}
+$('snd').onclick=()=>{sound=!sound;$('snd').textContent=sound?'Sound ON':'Sound OFF';tone()};
+const hv=(a,b,c,d)=>{const r=Math.PI/180,x=(c-a)*r,y=(d-b)*r,h=Math.sin(x/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin(y/2)**2;return 12742000*Math.asin(Math.sqrt(h))};
+const dist=(i,j)=>hv(ST[i][1],ST[i][2],ST[j][1],ST[j][2]);
+const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[\s\/\-.,()]/g,'');
+function find(q){q=norm(q);if(!q)return[];return ST.map((s,i)=>i).filter(i=>norm(ST[i][0]).includes(q)||(ST[i][3]||[]).some(t=>norm(t).includes(q))).slice(0,8)}
+/* Inputs */
+function ac(inp,box,set){inp.oninput=()=>{set(null);const f=find(inp.value);box.hidden=!f.length;box.innerHTML=f.map(i=>'<p data-i="'+i+'">'+esc(ST[i][0])+'</p>').join('')};
+box.onclick=e=>{const i=e.target.dataset.i;if(i==null)return;set(+i);inp.value=ST[i][0];box.hidden=true}}
+ac($('from'),$('lf'),v=>from=v);ac($('to'),$('lt'),v=>to=v);
+let tgt='to';[$('from'),$('to')].forEach(e=>e.onfocus=()=>tgt=e.id);
+document.addEventListener('click',e=>{if(!e.target.closest('.ac'))$('lf').hidden=$('lt').hidden=true});
+$('xf').onclick=()=>{from=null;$('from').value='';$('from').focus()};
+$('xt').onclick=()=>{to=null;$('to').value='';$('to').focus()};
+$('swap').onclick=()=>{[from,to]=[to,from];const a=$('from').value;$('from').value=$('to').value;$('to').value=a;if(from!=null&&to!=null)search_go()};
+$('chips').innerHTML=PRE.map((p,i)=>'<button data-i="'+i+'">'+p+'</button>').join('');
+$('chips').onclick=e=>{const i=e.target.dataset.i;if(i==null||!ST.length)return;const k=find(PRE[i])[0];if(k==null){alert('Stop not found in route data.');return}
+if(tgt=='from'){from=k;$('from').value=ST[k][0]}else{to=k;$('to').value=ST[k][0]}}
+/* GPS */
+function nearest(){if(!me||!ST.length)return null;let b=null,m=1e9;ST.forEach((s,i)=>{const d=hv(me[0],me[1],s[1],s[2]);if(d<m){m=d;b=i}});return[b,m]}
+function updNear(){const n=nearest();$('near').innerHTML=n?'<span>📍 Nearest: '+esc(ST[n[0]][0])+' (~'+Math.round(n[1])+'m)</span><button id="ns">Set Origin</button>':'<span>📍 Locating nearest stop...</span>';
+if(n)$('ns').onclick=()=>{from=n[0];$('from').value=ST[n[0]][0]}}
+function checkAlarm(){if(!sel||!me)return;
+for(const l of sel.legs){const g=l.rd.ix[l.b],k=l.rd.r.id+'.'+l.rd.d.dir+'.'+g;
+if(hv(me[0],me[1],ST[g][1],ST[g][2])<=300){if(lastAlarm!==k){lastAlarm=k;$('alarm').hidden=false;$('alarm').textContent='🔔 Approaching: '+ST[g][0];tone3()}return}}
+$('alarm').hidden=true}
+if(navigator.geolocation)navigator.geolocation.watchPosition(p=>{me=[p.coords.latitude,p.coords.longitude];updNear();checkAlarm();if(D)draw()},()=>$('near').innerHTML='<span>📍 GPS unavailable</span>',{enableHighAccuracy:true,maximumAge:10000});
+/* Search */
+function fare(rd,a,b){const rail=rd.r.type==1||rd.r.type==2;let m=0;for(let i=a;i<b;i++)m+=dist(rd.ix[i],rd.ix[i+1]);
+if(rail)return[Math.min(35,15+Math.round(m/1000)*3)];const f=13+Math.ceil(Math.max(0,m/1000-4))*1.8;return[f,f*.8]}
+function leg(rd,a,b){return{rd,a,b,n:b-a,t:rd.d.mins[b]-rd.d.mins[a],f:fare(rd,a,b)}}
+function search(s,g){const res=[];
+RD.forEach(x=>{const a=x.ix.indexOf(s),b=x.ix.lastIndexOf(g);if(a>=0&&b>a)res.push({legs:[leg(x,a,b)],t:x.d.mins[b]-x.d.mins[a],w:0})});
+if(res.length<3)RD.forEach(A=>{const i=A.ix.indexOf(s);if(i<0)return;
+RD.forEach(B=>{if(A===B)return;const gb=B.ix.lastIndexOf(g);if(gb<1)return;let best=null;
+for(let k=i+1;k<A.ix.length;k++)for(let j=0;j<gb;j++){const d=A.ix[k]==B.ix[j]?0:dist(A.ix[k],B.ix[j]);
+if(d<=250){const t=A.d.mins[k]-A.d.mins[i]+(d?Math.ceil(d/80):2)+B.d.mins[gb]-B.d.mins[j];if(!best||t<best.t)best={k,j,d,t}}}
+if(best)res.push({legs:[leg(A,i,best.k),leg(B,best.j,gb)],t:best.t,w:Math.round(best.d/10)*10})})});
+res.sort((a,b)=>a.legs.length-b.legs.length||a.t-b.t||a.w-b.w);
+const seen=new Set();return res.filter(r=>{const k=r.legs.map(l=>l.rd.r.id+'.'+l.rd.d.dir+l.a).join();if(seen.has(k))return false;seen.add(k);return true}).slice(0,3)}
+const gm=i=>'<a class="g" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+ST[i][1]+','+ST[i][2]+'">Map ↗</a>';
+function search_go(){tone();sel=null;lastAlarm=null;$('alarm').hidden=true;
+if(from==null||to==null){$('out').innerHTML='<div class="card" style="color:var(--hib);font-weight:700">Please select both origin and destination from the list.</div>';return}
+R=search(from,to);if(!R.length){$('out').innerHTML='<div class="card">No direct or 1-transfer route found.</div>';draw();return}
+$('out').innerHTML=R.map((r,n)=>{const f=r.legs.reduce((s,l)=>s+l.f[0],0),d=r.legs.reduce((s,l)=>s+(l.f[1]??l.f[0]*.8),0);
+return'<div class="card"><div class="badges"><span class="bd">'+(r.legs.length==1?'Direct':'1 Transfer')+'</span><span class="bd t">~'+r.t+' mins</span><span class="bd f">Regular ₱'+f.toFixed(0)+'</span><span class="bd f" style="opacity:.75">Student / Senior / PWD ₱'+d.toFixed(0)+'</span></div>'+
+r.legs.map((l,i)=>{const a=l.rd.ix[l.a],b=l.rd.ix[l.b];
+return'<div class="leg" style="border-color:'+esc(l.rd.r.color)+'"><div class="sb">'+esc(l.rd.r.signboard)+'</div>'+
+'<div class="row"><span>🟢 '+esc(ST[a][0])+'</span>'+gm(a)+'</div><div class="sub">'+l.n+' stops · ~'+l.t+' mins</div>'+
+'<div class="row"><span>📍 '+esc(ST[b][0])+'</span>'+gm(b)+'</div></div>'+
+(i<r.legs.length-1?'<div class="walk">🚶 Walk ~'+r.w+'m to transfer</div>':'')}).join('')+
+'<button data-n="'+n+'" style="margin-top:8px;font-size:14px">Show on map</button></div>'}).join('');
+$('out').onclick=e=>{if(e.target.dataset.n!=null){sel=R[e.target.dataset.n];lastAlarm=null;draw()}};sel=R[0];draw()}
+$('go').onclick=search_go;
+/* Map */
+const X=lo=>(lo-W)/(E-W)*1000,Y=la=>(N-la)/(N-S)*1150;
+const pl=(sh,c,w)=>'<polyline fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round" points="'+sh.map(p=>X(p[1]).toFixed(0)+','+Y(p[0]).toFixed(0)).join(' ')+'"/>';
+function pin(i,c){const x=X(ST[i][2]).toFixed(0),y=Y(ST[i][1]).toFixed(0);
+return'<circle cx="'+x+'" cy="'+y+'" r="14" fill="'+c+'" stroke="#fff" stroke-width="4"/><text x="'+(+x+18)+'" y="'+(+y+6)+'" font-size="22" font-weight="700" fill="#2B2926" stroke="#fff" stroke-width="5" paint-order="stroke">'+esc(ST[i][0])+'</text>'}
+function draw(){if(!D)return;let h='<rect x="-2000" y="-2000" width="5000" height="5000" fill="#F6F3EC"/><path d="M0 560 Q300 520 520 600 T1000 640" fill="none" stroke="#B9D6E3" stroke-width="16"/>';
+[['Intramuros',14.589,120.975],['Paco',14.578,120.998],['Quiapo',14.599,120.984],['España',14.610,120.990],['Cubao',14.619,121.053]].forEach(a=>h+='<text x="'+X(a[2])+'" y="'+Y(a[1])+'" font-size="22" fill="#9a958c">'+a[0]+'</text>');
+RD.forEach(x=>h+=pl(x.d.shape,'#d6d1c7',2));
+if(sel){sel.legs.forEach(l=>h+=pl(l.rd.d.shape,l.rd.r.color,8));
+sel.legs.forEach((l,i)=>{if(i>0){const t=l.rd.ix[l.a],x=X(ST[t][2]).toFixed(0),y=Y(ST[t][1]).toFixed(0);h+='<circle cx="'+x+'" cy="'+y+'" r="16" fill="#fff" stroke="#2B2926" stroke-width="3"/><circle cx="'+x+'" cy="'+y+'" r="7" fill="#fff" stroke="#2B2926" stroke-width="3"/>'}});
+h+=pin(sel.legs[0].rd.ix[sel.legs[0].a],'#2E8B76');const L=sel.legs[sel.legs.length-1];h+=pin(L.rd.ix[L.b],'#E0B23A')}
+if(me){const x=X(me[1]).toFixed(0),y=Y(me[0]).toFixed(0);h+='<circle cx="'+x+'" cy="'+y+'" r="12" fill="#2E8B76" opacity=".35"><animate attributeName="r" values="12;34;12" dur="2s" repeatCount="indefinite"/><animate attributeName="opacity" values=".4;0;.4" dur="2s" repeatCount="indefinite"/></circle><circle cx="'+x+'" cy="'+y+'" r="10" fill="#2E8B76" stroke="#fff" stroke-width="4"/>'}
+$('map').innerHTML=h;$('map').setAttribute('viewBox',vb.join(' '))}
+const zm=f=>{const cx=vb[0]+vb[2]/2,cy=vb[1]+vb[3]/2;vb[2]*=f;vb[3]*=f;vb[0]=cx-vb[2]/2;vb[1]=cy-vb[3]/2;draw()};
+$('zi').onclick=()=>zm(.7);$('zo').onclick=()=>zm(1.4);$('zr').onclick=()=>{vb=[0,0,1000,1150];draw()};
+let dr=null;$('map').onpointerdown=e=>dr=[e.clientX,e.clientY];$('map').onpointerup=$('map').onpointerleave=()=>dr=null;
+$('map').onpointermove=e=>{if(!dr)return;const k=vb[2]/$('map').clientWidth;vb[0]-=(e.clientX-dr[0])*k;vb[1]-=(e.clientY-dr[1])*k;dr=[e.clientX,e.clientY];$('map').setAttribute('viewBox',vb.join(' '))};
+/* Data */
+fetch('./manila_transit_lite.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
+D=j;ST=j.stops||[];const b=(j.meta&&j.meta.bounds)||[14.45,120.95,14.70,121.10];[S,W,N,E]=b;
+RD=[];(j.routes||[]).forEach(r=>(r.dirs||[]).forEach(d=>RD.push({r,d,ix:d.stops})));
+$('go').disabled=false;$('go').textContent='Find Route';draw();updNear()
+}).catch(()=>{$('go').textContent='Unable to load route data';$('go').disabled=true});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
